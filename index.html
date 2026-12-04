@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de examen · Experimento</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf7;--cd:#fff;--tx:#1d1d1b;--mu:#6b6b66;--ac:#4f46e5;--bd:#e3e3dc;--ok:#15803d;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--cd:#202025;--tx:#f1f1ee;--mu:#a1a1a8;--ac:#8b86ff;--bd:#33333b;--ok:#4ade80;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 2px}h2{font-size:1.1rem;margin:0 0 10px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-top:12px}
+.m{color:var(--mu);font-size:.9rem}.bad{color:var(--bad)}.ok{color:var(--ok)}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+label{display:block;font-size:.9rem;color:var(--mu);margin:10px 0 4px}
+.b,.o{display:block;width:100%;margin-top:10px;padding:11px 14px;border-radius:8px;font:inherit;cursor:pointer;text-align:left}
+.b{background:var(--ac);color:#fff;border:0;text-align:center}
+.o{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.t{font-size:2rem;font-weight:700;color:var(--ac);margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--bd)}
+.w{overflow-x:auto}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* CONFIGURACIÓN: pega aquí los datos de tu proyecto de Supabase */
+var SUPABASE_URL="PEGA_AQUI_TU_PROJECT_URL";
+var SUPABASE_KEY="PEGA_AQUI_TU_ANON_KEY";
+var VERSION="simulador-v1.0";
+
+var Q=[
+{id:1,t:"M",q:"¿Cuáles son las 4P de la mercadotecnia?",o:["Producto, precio, plaza y promoción","Personas, procesos, planta y publicidad","Precio, patente, presupuesto y producción","Producto, proveedor, plaza y propaganda"],c:0},
+{id:2,t:"M",q:"La segmentación de mercado consiste en:",o:["Bajar el precio a todos los clientes","Dividir el mercado en grupos con necesidades similares","Vender solo por internet","Copiar la estrategia de la competencia"],c:1},
+{id:3,t:"M",q:"Una propuesta de valor es:",o:["La lista de precios de la empresa","El logotipo de la marca","La promesa del beneficio que recibirá un cliente específico","El costo de producción"],c:2},
+{id:4,t:"M",q:"El posicionamiento se refiere a:",o:["El lugar donde está la tienda","El lugar que ocupa la marca en la mente del consumidor","El número de empleados","El tamaño del anuncio"],c:1},
+{id:5,t:"M",q:"Una estrategia de precios de penetración consiste en:",o:["Cobrar el precio más alto posible al inicio","Regalar el producto siempre","Fijar un precio bajo al inicio para ganar mercado rápido","No cambiar nunca el precio"],c:2},
+{id:6,t:"F",q:"Un VPN positivo indica que el proyecto:",o:["Pierde dinero","Genera valor por encima de lo que exige el inversionista","No tiene riesgo","Siempre dura más de un año"],c:1},
+{id:7,t:"F",q:"La liquidez mide:",o:["Qué tan fácil es convertir un activo en efectivo","Cuánto se paga de impuestos","El tamaño de la empresa","La cantidad de clientes"],c:0},
+{id:8,t:"F",q:"El interés simple se calcula sobre:",o:["Los intereses acumulados","El capital inicial únicamente","La inflación","El total de activos"],c:1},
+{id:9,t:"F",q:"Activos menos pasivos es igual a:",o:["Utilidad neta","Ingresos","Capital contable","Flujo de efectivo"],c:2},
+{id:10,t:"F",q:"La inflación es:",o:["Un aumento generalizado y sostenido de los precios","Una baja en el tipo de cambio","Un aumento de salarios","La caída del precio de un solo producto"],c:0},
+{id:11,t:"M",q:"El canal de distribución forma parte de cuál de las 4P?",o:["Producto","Precio","Plaza","Promoción"],c:2},
+{id:12,t:"M",q:"Un buyer persona es:",o:["Un empleado de la marca","Una representación semificticia del cliente ideal","Un contrato con un proveedor","Un anuncio en redes"],c:1},
+{id:13,t:"F",q:"El punto de equilibrio se alcanza cuando:",o:["Los ingresos igualan los costos totales","La deuda es cero","Se vende todo el inventario","Suben los precios"],c:0},
+{id:14,t:"F",q:"El costo de oportunidad es:",o:["El costo de producir","El valor de la mejor alternativa a la que se renuncia","Un impuesto","El interés de un préstamo"],c:1},
+{id:15,t:"F",q:"La TIR es:",o:["La tasa que hace el VPN igual a cero","Un rendimiento garantizado","La tasa de inflación","El interés simple anual"],c:0}];
+var TN={M:"Mercadotecnia",F:"Finanzas"};
+var app=document.getElementById("app"),S={};
+function $(i){return document.getElementById(i)}
+function set(h){app.innerHTML=h}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(s){return Math.floor(s/60)+":"+("0"+Math.round(s%60)).slice(-2)}
+function api(p,m,b){return fetch(SUPABASE_URL+"/rest/v1/"+p,{method:m||"GET",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:b?JSON.stringify(b):undefined}).then(function(r){if(!r.ok)throw new Error(r.status);return m&&m!=="GET"?null:r.json()})}
+function log(task,type,value){S.pend.push(api("events","POST",{session_id:S.id,task:task,type:type,value:value}).catch(function(){S.fail=true}))}
+
+function home(){
+set('<h1>Simulador de examen</h1><p class="m">Prueba de un fragmento de Examen Express.</p><div class="c"><h2>Antes de empezar</h2><p>Esta prueba guarda tu código, tus respuestas, cuánto tardas en cada pregunta y las opciones que elijas. No pedimos nombre ni correo. Los datos se usan solo para evaluar este producto en un proyecto escolar.</p><label>Tu código (un apodo, sin datos personales)</label><input id="code" maxlength="20"><label>Rol</label><select id="role"><option>compañero</option><option>profesor</option></select><button class="b" id="go">Acepto y comenzar</button><p id="er" class="bad"></p></div><p><a href="#/reporte">Ver reporte comparativo</a></p>');
+$("go").onclick=function(){var c=$("code").value.trim();if(!c){$("er").textContent="Escribe un código.";return}
+S={id:crypto.randomUUID(),pend:[]};
+api("sessions","POST",{id:S.id,code:c,role:$("role").value,version:VERSION}).then(intro1).catch(function(){$("er").textContent="No se pudo conectar con la base de datos."})}}
+
+function intro1(){
+set('<div class="c"><h2>Tarea 1</h2><p>Contesta 10 preguntas de opción múltiple en 5 minutos. Verás un cronómetro. Cuando contestes una pregunta no podrás regresar.</p><button class="b" id="s">Iniciar simulacro</button></div>');
+$("s").onclick=function(){run(Q.slice(0,10),"t1",300,est)}}
+
+function run(qs,task,limit,done){
+var i=0,t0=Date.now(),tq=t0,fin=false,ans=[],tm;
+function tick(){var e=$("tm");if(e)e.textContent=fmt(Math.max(0,limit-Math.round((Date.now()-t0)/1000)))}
+function end(){if(fin)return;fin=true;clearInterval(tm);log(task,"end",{elapsed:Math.min(Math.round((Date.now()-t0)/1000),limit),answered:ans.length});done(ans)}
+function show(){if(i>=qs.length){end();return}
+var q=qs[i];tq=Date.now();
+set('<p class="t" id="tm"></p><p class="m">Pregunta '+(i+1)+' de '+qs.length+'</p><div class="c"><h2>'+esc(q.q)+'</h2>'+q.o.map(function(o,k){return'<button class="o" data-k="'+k+'">'+esc(o)+'</button>'}).join("")+'</div>');
+tick();
+app.querySelectorAll(".o").forEach(function(b){b.onclick=function(){if(fin)return;var k=+b.dataset.k,ok=k===q.c;
+log(task,"answer",{q:q.id,topic:q.t,ok:ok,dur:Math.round((Date.now()-tq)/100)/10});ans.push({t:q.t,ok:ok});i++;show()}})}
+tm=setInterval(function(){tick();if(Date.now()-t0>=limit*1000)end()},500);show()}
+
+function est(ans){
+S.a1=ans;var o="";for(var k=0;k<=10;k++)o+="<option>"+k+"</option>";
+set('<div class="c"><h2>Tarea 2</h2><p>Antes de ver tu resultado: ¿cuántas de las 10 preguntas crees que acertaste?</p><select id="n">'+o+'</select><button class="b" id="ok">Ver mi resultado</button></div>');
+$("ok").onclick=function(){log("t2","estimate",{n:+$("n").value});res()}}
+
+function res(){
+var a=S.a1,tot=a.filter(function(x){return x.ok}).length,by={M:0,F:0};
+a.forEach(function(x){if(x.ok)by[x.t]++});
+set('<div class="c"><h2>Tu resultado</h2><p class="t">'+tot+' de 10</p><p>Mercadotecnia: '+by.M+' de 5 · Finanzas: '+by.F+' de 5</p></div><div class="c"><h2>Tarea 3</h2><p>¿Qué tema reforzarías primero?</p><button class="o" data-t="M">Mercadotecnia</button><button class="o" data-t="F">Finanzas</button></div>');
+app.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){log("t3","choice",{topic:b.dataset.t});intro4()}})}
+
+function intro4(){
+set('<div class="c"><h2>Tarea 4</h2><p>Último simulacro: 5 preguntas en 3 minutos.</p><button class="b" id="s">Iniciar</button></div>');
+$("s").onclick=function(){run(Q.slice(10),"t4",180,finish)}}
+
+function finish(){
+set('<p>Guardando tus resultados…</p>');
+Promise.all(S.pend).then(function(){return api("sessions?id=eq."+S.id,"PATCH",{finished_at:new Date().toISOString()})}).then(indiv).catch(function(){set('<p class="bad">No se pudieron guardar tus resultados. Avísale a quien aplica la prueba.</p>')})}
+
+function metrics(ev){
+function f(t,y){return ev.filter(function(e){return e.task===t&&e.type===y})}
+function avg(a){return a.length?a.reduce(function(s,e){return s+e.value.dur},0)/a.length:null}
+var t1=f("t1","answer"),t4=f("t4","answer"),en=f("t1","end")[0],es=f("t2","estimate")[0],ch=f("t3","choice")[0],by={M:0,F:0};
+t1.forEach(function(e){if(e.value.ok)by[e.value.topic]++});
+var ok=by.M+by.F,low=by.M<by.F?"M":by.F<by.M?"F":"=",m={n:t1.length,ok:ok,time:en?en.value.elapsed:null,diff:es?Math.abs(es.value.n-ok):null,p1:avg(t1),p4:avg(t4),low:low,ch:ch?ch.value.topic:null};
+m.cT=m.n===10&&m.time!==null&&m.time<=300;m.cD=m.diff!==null&&m.diff<=1;m.cC=!!ch&&(low==="="||ch.value.topic===low);
+m.h1=m.cT&&m.cD&&m.cC;m.imp=m.p1&&m.p4?Math.round((1-m.p4/m.p1)*100):null;m.h2=m.imp!==null&&m.imp>0;return m}
+
+function mk(v){return v===null?"":v?'<span class="ok">✓</span>':'<span class="bad">✗</span>'}
+function indiv(){
+api("events?session_id=eq."+S.id+"&order=id").then(function(ev){
+var m=metrics(ev),r=function(a,b,c,d){return"<tr><td>"+a+"</td><td><b>"+b+"</b></td><td>"+c+"</td><td>"+mk(d)+"</td></tr>"};
+set('<h1>Tu reporte individual</h1><p class="m">Calculado con los datos guardados de tu sesión · '+VERSION+'</p><div class="c w"><h2>'+(m.h1?'<span class="ok">Cumple H1</span>':'<span class="bad">No cumple H1</span>')+'</h2><table><tr><th>Métrica</th><th>Resultado</th><th>Meta</th><th></th></tr>'+
+r("Preguntas contestadas a tiempo (T1)",m.n+" de 10","10 de 10",m.n===10)+
+r("Tiempo en el simulacro (T1)",m.time===null?"—":fmt(m.time),"≤ 5:00",m.cT)+
+r("Aciertos (T1)",Math.round(m.ok/10*100)+"% ("+m.ok+"/10)","—",null)+
+r("Diferencia autoevaluación vs. real",m.diff===null?"—":m.diff+" pregunta(s)","≤ 1",m.cD)+
+r("Tema elegido para reforzar",m.ch?TN[m.ch]:"—","Tema con menor puntaje"+(m.low==="="?" (empate)":" ("+TN[m.low]+")"),m.cC)+
+r("Tiempo por pregunta T1",m.p1===null?"—":m.p1.toFixed(1)+" s","—",null)+
+r("Tiempo por pregunta T4",m.p4===null?"—":m.p4.toFixed(1)+" s","—",null)+
+r("Mejora de tiempo por pregunta (H2)",m.imp===null?"—":m.imp+"%","> 0%",m.h2)+
+'</table></div>'+(S.fail?'<p class="bad">Algunos eventos no se guardaron; este reporte puede estar incompleto.</p>':'')+'<p><a href="#/reporte">Comparar con otros participantes</a></p>')})
+.catch(function(){set('<p class="bad">No se pudo cargar el reporte.</p>')})}
+
+function comp(){
+set("<p>Cargando…</p>");
+Promise.all([api("sessions?finished_at=not.is.null&order=started_at"),api("events?order=id")]).then(function(r){
+var g={};r[1].forEach(function(e){(g[e.session_id]=g[e.session_id]||[]).push(e)});
+var rows=r[0].map(function(s){return{s:s,m:metrics(g[s.id]||[])}}),n=rows.length;
+if(!n){set('<h1>Reporte comparativo</h1><p>Aún no hay sesiones completas.</p><p><a href="#">Volver</a></p>');return}
+var mean=function(f){var a=rows.map(f).filter(function(x){return x!==null});return a.length?a.reduce(function(s,x){return s+x},0)/a.length:null};
+var h1=rows.filter(function(x){return x.m.h1}).length,at=mean(function(x){return x.m.time}),ac=mean(function(x){return x.m.ok*10}),im=mean(function(x){return x.m.imp});
+set('<h1>Reporte comparativo</h1><p class="m">Se actualiza solo con cada participante nuevo · '+n+' sesión(es) completa(s)</p><div class="c"><p>Cumplen H1: <b>'+h1+' de '+n+'</b></p><p>Aciertos promedio: <b>'+(ac===null?"—":Math.round(ac)+"%")+'</b> · Tiempo T1 promedio: <b>'+(at===null?"—":fmt(at))+'</b> (meta ≤ 5:00) · Mejora promedio por pregunta: <b>'+(im===null?"—":Math.round(im)+"%")+'</b></p></div><div class="c w"><table><tr><th>Código</th><th>Rol</th><th>Aciertos</th><th>Tiempo T1</th><th>Dif.</th><th>Tema</th><th>Mejora</th><th>H1</th></tr>'+
+rows.map(function(x){var m=x.m;return"<tr><td>"+esc(x.s.code)+"</td><td>"+esc(x.s.role)+"</td><td>"+m.ok*10+"%</td><td>"+(m.time===null?"—":fmt(m.time))+"</td><td>"+(m.diff===null?"—":m.diff)+"</td><td>"+mk(m.cC)+"</td><td>"+(m.imp===null?"—":m.imp+"%")+"</td><td>"+mk(m.h1)+"</td></tr>"}).join("")+
+'</table></div><p><a href="#">Volver al inicio</a></p>')}).catch(function(){set('<p class="bad">No se pudo cargar el reporte.</p>')})}
+
+function route(){location.hash==="#/reporte"?comp():home()}
+window.onhashchange=route;route();
+</script>
+</body>
+</html>
